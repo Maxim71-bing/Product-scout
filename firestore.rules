@@ -1,0 +1,96 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users/{userId}/bookmarks
+    // Document ID: [auto-generated]
+    // Fields:
+    //   - name: string (required, max 200 chars)
+    //   - price: string (required, max 100 chars)
+    //   - rating: string (required, max 100 chars)
+    //   - availability: string (required, max 100 chars)
+    //   - storeUrl: string (required, max 1000 chars)
+    //   - userReviewsSummary: string (required, max 2000 chars)
+    //   - reliability: string (required, max 2000 chars)
+    //   - keyFeatures: list of strings (required, max 20 items, max 500 chars each)
+    //   - pros: list of strings (required, max 20 items, max 500 chars each)
+    //   - cons: list of strings (required, max 20 items, max 500 chars each)
+    //   - verdict: string (required, max 2000 chars)
+    //   - createdAt: timestamp (required, immutable)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+    
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(list, maxItems, maxItemLen) {
+      return list is list && list.size() <= maxItems;
+      // Note: Deep inspection of list items is complex in rules without loops, 
+      // but we enforce the list type and size.
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    
+    function isValidBookmark(data) {
+      return hasRequiredFields(['name', 'price', 'rating', 'availability', 'storeUrl', 'userReviewsSummary', 'reliability', 'keyFeatures', 'pros', 'cons', 'verdict', 'createdAt']) &&
+             hasOnlyAllowedFields(['name', 'price', 'rating', 'availability', 'storeUrl', 'userReviewsSummary', 'reliability', 'keyFeatures', 'pros', 'cons', 'verdict', 'createdAt']) &&
+             isValidString(data.name, 1, 200) &&
+             isValidString(data.price, 1, 100) &&
+             isValidString(data.rating, 1, 100) &&
+             isValidString(data.availability, 1, 100) &&
+             isValidString(data.storeUrl, 1, 1000) &&
+             isValidString(data.userReviewsSummary, 1, 2000) &&
+             isValidString(data.reliability, 1, 2000) &&
+             isValidString(data.verdict, 1, 2000) &&
+             isValidStringList(data.keyFeatures, 20, 500) &&
+             isValidStringList(data.pros, 20, 500) &&
+             isValidStringList(data.cons, 20, 500) &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId}/bookmarks/{bookmarkId} {
+      allow read: if isOwner(userId);
+      allow delete: if isOwner(userId);
+      allow create: if isOwner(userId) && 
+                    isValidBookmark(request.resource.data);
+      allow update: if isOwner(userId) && 
+                    isValidBookmark(request.resource.data) && 
+                    areImmutableFieldsUnchanged(['createdAt']);
+    }
+  }
+}

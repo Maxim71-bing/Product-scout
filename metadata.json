@@ -1,0 +1,5 @@
+{
+  "name": "Product Scout",
+  "description": "AI-powered product researcher that scours the web for the best recommendations based on price, ratings, and features.",
+  "requestFramePermissions": []
+}

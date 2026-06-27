@@ -1,0 +1,30 @@
+{
+  "entities": {
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "A saved product recommendation",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Product name" },
+        "price": { "type": "string", "description": "Approximate price or price range" },
+        "rating": { "type": "string", "description": "Average rating or score" },
+        "availability": { "type": "string", "description": "Current availability status" },
+        "storeUrl": { "type": "string", "description": "Direct link to the product on the store" },
+        "userReviewsSummary": { "type": "string", "description": "Summary of user reviews" },
+        "reliability": { "type": "string", "description": "Assessment of long-term durability and brand trust" },
+        "keyFeatures": { "type": "array", "items": { "type": "string" }, "description": "List of key features" },
+        "pros": { "type": "array", "items": { "type": "string" }, "description": "List of pros" },
+        "cons": { "type": "array", "items": { "type": "string" }, "description": "List of cons" },
+        "verdict": { "type": "string", "description": "Why someone should buy this" },
+        "createdAt": { "type": "timestamp", "description": "When the bookmark was created" }
+      },
+      "required": ["name", "price", "rating", "availability", "storeUrl", "userReviewsSummary", "reliability", "keyFeatures", "pros", "cons", "verdict", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Bookmarks saved by a specific user"
+    }
+  }
+}
